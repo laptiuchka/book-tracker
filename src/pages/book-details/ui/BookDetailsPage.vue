@@ -29,6 +29,10 @@ async function loadBook() {
   authors.value = []
 
   try {
+    if (!/^OL\d+W$/.test(id)) {
+      throw new Error('Некоректний ідентифікатор книги.')
+    }
+
     const details = await bookRepository.getById(id)
 
     const results = await Promise.allSettled(
@@ -40,8 +44,9 @@ async function loadBook() {
     if (currentRequest !== requestId) return
 
     authors.value = results
-        .filter((result): result is PromiseFulfilledResult<Author> =>
-            result.status === 'fulfilled',
+        .filter(
+            (result): result is PromiseFulfilledResult<Author> =>
+                result.status === 'fulfilled',
         )
         .map((result) => result.value)
 
@@ -64,6 +69,14 @@ async function loadBook() {
     if (currentRequest === requestId) {
       loading.value = false
     }
+  }
+}
+
+function handleAuthorPhotoError(event: Event) {
+  const image = event.currentTarget
+
+  if (image instanceof HTMLImageElement) {
+    image.style.visibility = 'hidden'
   }
 }
 
@@ -138,7 +151,7 @@ watch(() => route.params.id, loadBook, { immediate: true })
 
         <section class="book-details-page__author-info">
           <h2 class="book-details-page__section-title">
-            Про авторів
+            {{ book.authorIds.length > 1 ? 'Про авторів' : 'Про автора' }}
           </h2>
 
           <article
@@ -151,6 +164,7 @@ watch(() => route.params.id, loadBook, { immediate: true })
               :src="author.photoUrl"
               :alt="author.name"
               loading="lazy"
+              @error="handleAuthorPhotoError"
             >
 
             <div class="book-details-page__author-content">
