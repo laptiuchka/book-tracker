@@ -76,7 +76,7 @@ function handleAuthorPhotoError(event: Event) {
   const image = event.currentTarget
 
   if (image instanceof HTMLImageElement) {
-    image.style.visibility = 'hidden'
+    image.style.display = 'none'
   }
 }
 
