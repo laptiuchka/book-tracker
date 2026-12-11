@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { bookRepository, type BookDetails } from '@/entities/book'
 import { authorRepository, type Author } from '@/entities/author'
+import { ReadingStatus } from '@/features/reading-status'
 import { AppButton, AppCard, AppStateBox } from '@/shared/ui'
 import BookCover from './BookCover.vue'
 
@@ -124,6 +125,10 @@ watch(() => route.params.id, loadBook, { immediate: true })
               {{ book.authors.join(', ') || 'Невідомий автор' }}
             </p>
 
+            <div class="book-details-page__reading-status">
+              <ReadingStatus :book="book" />
+            </div>
+
             <div
               v-if="book.subjects.length"
               class="book-details-page__subjects"
@@ -235,6 +240,10 @@ watch(() => route.params.id, loadBook, { immediate: true })
   &__author {
     margin: 0 0 1.5rem;
     color: var(--text-secondary);
+  }
+
+  &__reading-status {
+    margin-bottom: 1.5rem;
   }
 
   &__subjects {
