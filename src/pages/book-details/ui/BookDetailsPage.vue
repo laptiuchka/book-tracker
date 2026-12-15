@@ -125,6 +125,10 @@ watch(() => route.params.id, loadBook, { immediate: true })
               {{ book.authors.join(', ') || 'Невідомий автор' }}
             </p>
 
+            <p v-if="book.publishYear" class="book-details-page__publish-year">
+              Рік публікації: {{ book.publishYear }}
+            </p>
+
             <div class="book-details-page__reading-status">
               <ReadingStatus :book="book" />
             </div>
@@ -239,6 +243,12 @@ watch(() => route.params.id, loadBook, { immediate: true })
 
   &__author {
     margin: 0 0 1.5rem;
+    color: var(--text-secondary);
+  }
+
+  &__publish-year {
+    margin: 0 0 1.5rem;
+    font-size: 0.875rem;
     color: var(--text-secondary);
   }
 
