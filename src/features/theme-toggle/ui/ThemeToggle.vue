@@ -7,8 +7,7 @@ const themeStore = useThemeStore()
 
 const isDark = computed(() => themeStore.mode === 'dark')
 const buttonIcon = computed(() => (isDark.value ? 'pi pi-sun' : 'pi pi-moon'))
-const buttonLabel = computed(() => (isDark.value ? 'Світла' : 'Темна'))
-const ariaLabel = computed(() =>
+const tooltipText = computed(() =>
   isDark.value ? 'Увімкнути світлу тему' : 'Увімкнути темну тему',
 )
 </script>
@@ -16,8 +15,8 @@ const ariaLabel = computed(() =>
 <template>
   <AppButton
     :icon="buttonIcon"
-    :label="buttonLabel"
-    :aria-label="ariaLabel"
+    :aria-label="tooltipText"
+    :title="tooltipText"
     severity="secondary"
     outlined
     size="small"
@@ -28,6 +27,9 @@ const ariaLabel = computed(() =>
 
 <style lang="scss" scoped>
 .theme-toggle {
-  white-space: nowrap;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  justify-content: center;
 }
 </style>
