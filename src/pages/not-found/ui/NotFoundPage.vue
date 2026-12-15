@@ -1,4 +1,15 @@
 
+<script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { AppButton } from '@/shared/ui'
+
+const router = useRouter()
+
+function goToCatalog() {
+  router.push({ name: 'catalog' })
+}
+</script>
+
 <template>
   <section class="not-found-page">
     <div class="not-found-page__content">
@@ -15,6 +26,13 @@
       <p class="not-found-page__description">
         Можливо, сторінку було видалено або ви ввели неправильну адресу.
       </p>
+
+      <AppButton
+          label="Повернутися до каталогу"
+          icon="pi pi-arrow-left"
+          class="not-found-page__button"
+          @click="goToCatalog"
+      />
     </div>
   </section>
 </template>
@@ -73,6 +91,10 @@
     color: var(--text-secondary);
   }
 
+  &__button {
+    margin-top: 0.5rem;
+  }
+
   @media (max-width: 480px) {
     padding: 0;
 
@@ -86,6 +108,10 @@
 
     &__title {
       font-size: 1.4rem;
+    }
+
+    &__button {
+      width: 100%;
     }
   }
 }
