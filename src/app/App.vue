@@ -5,7 +5,13 @@ import Toast from 'primevue/toast'
 <template>
   <div class="app-layout">
     <main class="app-layout__main">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <Transition name="page-fade" mode="out-in">
+          <KeepAlive include="CatalogPage">
+            <component :is="Component" />
+          </KeepAlive>
+        </Transition>
+      </router-view>
     </main>
     <Toast />
   </div>
@@ -20,5 +26,20 @@ import Toast from 'primevue/toast'
     margin: 0 auto;
     padding: 1.5rem 1rem;
   }
+}
+
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 </style>
