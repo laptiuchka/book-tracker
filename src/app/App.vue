@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ScrollTop from 'primevue/scrolltop'
 import Toast from 'primevue/toast'
 </script>
 
@@ -13,6 +14,7 @@ import Toast from 'primevue/toast'
         </Transition>
       </router-view>
     </main>
+    <ScrollTop :threshold="300" />
     <Toast />
   </div>
 </template>
