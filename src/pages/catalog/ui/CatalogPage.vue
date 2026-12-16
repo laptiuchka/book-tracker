@@ -8,6 +8,10 @@ import { BookSearchBar, type BookSortOption } from '@/features/search-books'
 import { useDebounce } from '@/shared/lib'
 import { AppButton, AppStateBox } from '@/shared/ui'
 
+defineOptions({
+  name: 'CatalogPage',
+})
+
 const PAGE_LIMIT = 12
 
 const route = useRoute()
