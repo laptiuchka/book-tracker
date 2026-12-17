@@ -41,13 +41,13 @@ const selectedSort =computed<LibrarySortOption>({
   <div class="library-filters">
     <div class="library-filters__tabs" role="group" aria-label="Фільтр за статусом читання">
       <button
-          v-for="tab in statusTabs"
-          :key="tab.value"
-          type="button"
-          class="library-filters__tab"
-          :class="{ 'library-filters__tab--active': tab.value === status }"
-          :aria-pressed="tab.value === status"
-          @click="emit('update:status', tab.value)"
+        v-for="tab in statusTabs"
+        :key="tab.value"
+        type="button"
+        class="library-filters__tab"
+        :class="{ 'library-filters__tab--active': tab.value === status }"
+        :aria-pressed="tab.value === status"
+        @click="emit('update:status', tab.value)"
       >
         <i :class="tab.icon" class="library-filters__tab-icon" />
         <span class="library-filters__tab-label">{{ tab.label }}</span>
@@ -58,20 +58,20 @@ const selectedSort =computed<LibrarySortOption>({
     <div class="library-filters__controls">
       <label class="library-filters__label" for="library-sort">Сортування</label>
       <Select
-          v-model="selectedSort"
-          input-id="library-sort"
-          :options="sortOptions"
-          option-label="label"
-          option-value="value"
-          class="library-filters__select"
+        v-model="selectedSort"
+        input-id="library-sort"
+        :options="sortOptions"
+        option-label="label"
+        option-value="value"
+        class="library-filters__select"
       />
       <AppButton
-          v-if="canReset"
-          label="Скинути"
-          icon="pi pi-filter-slash"
-          severity="secondary"
-          text
-          @click="emit('reset')"
+        v-if="canReset"
+        label="Скинути"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        text
+        @click="emit('reset')"
       />
     </div>
   </div>
