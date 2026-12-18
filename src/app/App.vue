@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ScrollTop from 'primevue/scrolltop'
+import Toast from 'primevue/toast'
 import { AppHeader } from '@/widgets/header'
 </script>
 
@@ -7,8 +9,16 @@ import { AppHeader } from '@/widgets/header'
     <AppHeader />
 
     <main class="app-layout__main">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <Transition name="page-fade" mode="out-in">
+          <KeepAlive include="CatalogPage">
+            <component :is="Component" />
+          </KeepAlive>
+        </Transition>
+      </router-view>
     </main>
+    <ScrollTop :threshold="300" />
+    <Toast />
   </div>
 </template>
 
@@ -27,5 +37,20 @@ import { AppHeader } from '@/widgets/header'
     margin: 0 auto;
     padding: 1.5rem 1.25rem;
   }
+}
+
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 </style>
