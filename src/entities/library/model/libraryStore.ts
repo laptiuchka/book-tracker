@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { useAuthStore } from '@/entities/auth'
 import type { LibraryBook, ReadingStatus } from './types'
 
 type LibraryBookInput = Omit<LibraryBook, 'status' | 'addedAt' | 'userRating' | 'userReview'>
@@ -7,9 +8,28 @@ type LibraryBookInput = Omit<LibraryBook, 'status' | 'addedAt' | 'userRating' | 
 export const useLibraryStore = defineStore(
   'library',
   () => {
-    const books = ref<LibraryBook[]>([])
+    const authStore = useAuthStore()
+    const booksByUser = ref<Record<string, LibraryBook[]>>({})
+
+    const currentUserKey = computed(() => authStore.user?.id ?? null)
+
+    const books = computed<LibraryBook[]>(() => {
+      if (!currentUserKey.value) return []
+      return booksByUser.value[currentUserKey.value] ?? []
+    })
 
     const totalBooks = computed(() => books.value.length)
+
+    function ensureUserBucket(): LibraryBook[] | null {
+      const key = currentUserKey.value
+      if (!key) return null
+
+      if (!booksByUser.value[key]) {
+        booksByUser.value[key] = []
+      }
+
+      return booksByUser.value[key]
+    }
 
     function getBook(bookId: string) {
       return books.value.find((book) => book.id === bookId)
@@ -20,14 +40,17 @@ export const useLibraryStore = defineStore(
     }
 
     function setStatus(book: LibraryBookInput, status: ReadingStatus) {
-      const existingBook = getBook(book.id)
+      const userBooks = ensureUserBucket()
+      if (!userBooks) return
+
+      const existingBook = userBooks.find((item) => item.id === book.id)
 
       if (existingBook) {
         Object.assign(existingBook, book, { status })
         return
       }
 
-      books.value.push({
+      userBooks.push({
         ...book,
         status,
         addedAt: new Date().toISOString(),
@@ -38,7 +61,10 @@ export const useLibraryStore = defineStore(
       bookId: string,
       review: { userRating?: number; userReview?: string },
     ) {
-      const existingBook = getBook(bookId)
+      const userBooks = ensureUserBucket()
+      if (!userBooks) return
+
+      const existingBook = userBooks.find((item) => item.id === bookId)
       if (!existingBook) return
 
       existingBook.userRating =
@@ -49,10 +75,16 @@ export const useLibraryStore = defineStore(
     }
 
     function removeBook(bookId: string) {
-      books.value = books.value.filter((book) => book.id !== bookId)
+      const key = currentUserKey.value
+      if (!key || !booksByUser.value[key]) return
+
+      booksByUser.value[key] = booksByUser.value[key].filter(
+        (book) => book.id !== bookId,
+      )
     }
 
     return {
+      booksByUser,
       books,
       totalBooks,
       getBook,
@@ -63,6 +95,8 @@ export const useLibraryStore = defineStore(
     }
   },
   {
-    persist: true,
+    persist: {
+      pick: ['booksByUser'],
+    },
   },
 )

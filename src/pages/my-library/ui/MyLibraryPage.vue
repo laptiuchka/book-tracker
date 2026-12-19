@@ -61,7 +61,11 @@ function formatDate(isoDate: string): string {
 }
 
 function openBookDetails(bookId: string) {
-  router.push({ name: 'book-details', params: { id: bookId } })
+  router.push({
+    name: 'book-details',
+    params: { id: bookId },
+    query: { from: 'library' },
+  })
 }
 
 function openCatalog() {
@@ -71,6 +75,15 @@ function openCatalog() {
 
 <template>
   <section class="my-library-page">
+    <div class="my-library-page__back">
+      <AppButton
+        label="Назад до каталогу"
+        icon="pi pi-arrow-left"
+        outlined
+        @click="openCatalog"
+      />
+    </div>
+
     <header class="my-library-page__header">
       <div>
         <h1 class="my-library-page__title">Моя бібліотека</h1>
@@ -228,6 +241,11 @@ function openCatalog() {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+
+  &__back {
+    display: flex;
+    align-items: center;
+  }
 
   &__header {
     display: flex;

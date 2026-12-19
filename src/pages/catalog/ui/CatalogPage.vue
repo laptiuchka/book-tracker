@@ -14,6 +14,7 @@ defineOptions({
 })
 
 const PAGE_LIMIT = 12
+const MIN_QUERY_LENGTH = 3
 
 const route = useRoute()
 const router = useRouter()
@@ -31,8 +32,8 @@ const sortBy = computed<BookSortOption>({
     const sort = readQuery('sort')
 
     return sort === 'new' || sort === 'old' || sort === 'rating'
-        ? sort
-        : ''
+      ? sort
+      : ''
   },
   set: (sort) => {
     updateFilters(searchQuery.value, sort, subject.value)
@@ -55,10 +56,10 @@ const errorMessage = ref<string | null>(null)
 let requestId = 0
 
 function updateFilters(
-    search: string,
-    sort: BookSortOption,
-    selectedSubject: string,
-    page = 1,
+  search: string,
+  sort: BookSortOption,
+  selectedSubject: string,
+  page = 1,
 ) {
   const query: Record<string, string> = {}
 
@@ -87,8 +88,8 @@ function buildSearchQuery(): string {
   if (!subject.value) return query
 
   const escapedSubject = subject.value
-      .replace(/\\/g, '\\\\')
-      .replace(/"/g, '\\"')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
 
   const subjectQuery = `subject:"${escapedSubject}"`
 
@@ -96,6 +97,12 @@ function buildSearchQuery(): string {
 }
 
 async function fetchBooks() {
+  const rawQuery = readQuery('q').trim()
+
+  if (!subject.value && rawQuery.length > 0 && rawQuery.length < MIN_QUERY_LENGTH) {
+    return
+  }
+
   const currentRequest = ++requestId
   isLoading.value = true
   errorMessage.value = null
@@ -116,7 +123,7 @@ async function fetchBooks() {
     if (currentRequest !== requestId) return
 
     errorMessage.value =
-        err instanceof Error ? err.message : 'Не вдалося завантажити каталог книг.'
+      err instanceof Error ? err.message : 'Не вдалося завантажити каталог книг.'
   } finally {
     if (currentRequest === requestId) {
       isLoading.value = false
@@ -126,32 +133,38 @@ async function fetchBooks() {
 
 watch(debouncedQuery, (value) => {
   if (route.name !== 'catalog' || value !== searchQuery.value) return
-  if (value.trim() === readQuery('q')) return
+
+  const trimmed = value.trim()
+  if (trimmed === readQuery('q')) return
+
+  if (!subject.value && trimmed.length > 0 && trimmed.length < MIN_QUERY_LENGTH) {
+    return
+  }
 
   updateFilters(value, sortBy.value, subject.value)
 })
 
 watch(
-    () => route.name === 'catalog' ? route.fullPath : null,
-    (path) => {
-      if (!path) {
-        requestId++
-        isLoading.value = false
-        return
-      }
+  () => (route.name === 'catalog' ? route.fullPath : null),
+  (path) => {
+    if (!path) {
+      requestId++
+      isLoading.value = false
+      return
+    }
 
-      searchQuery.value = readQuery('q')
-      fetchBooks()
-    },
-    { immediate: true },
+    searchQuery.value = readQuery('q')
+    fetchBooks()
+  },
+  { immediate: true },
 )
 
 function handlePageChange(event: PageState) {
   updateFilters(
-      searchQuery.value,
-      sortBy.value,
-      subject.value,
-      event.page + 1,
+    searchQuery.value,
+    sortBy.value,
+    subject.value,
+    event.page + 1,
   )
 
   window.scrollTo({ top: 0, behavior: 'smooth' })

@@ -168,9 +168,18 @@ const selectedSort =computed<LibrarySortOption>({
     flex-direction: column;
     align-items: stretch;
 
+    &__tabs {
+      flex-direction: column;
+    }
+
     &__tab {
-      flex: 1 1 calc(50% - 0.5rem);
-      justify-content: center;
+      width: 100%;
+      justify-content: flex-start;
+      white-space: nowrap;
+    }
+
+    &__tab-count {
+      margin-left: auto;
     }
 
     &__controls {
