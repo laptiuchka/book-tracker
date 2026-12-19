@@ -12,10 +12,11 @@ export const useAuthStore = defineStore(
     async function login(payload: LoginPayload): Promise<User> {
       await new Promise((resolve) => setTimeout(resolve, 600))
 
-      const nameFromEmail = payload.email.split('@')[0] || 'Reader'
+      const normalizedEmail = payload.email.trim().toLowerCase()
+      const nameFromEmail = normalizedEmail.split('@')[0] || 'Reader'
       const loggedInUser: User = {
-        id: crypto.randomUUID(),
-        email: payload.email.trim().toLowerCase(),
+        id: normalizedEmail,
+        email: normalizedEmail,
         name: nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1),
       }
 
