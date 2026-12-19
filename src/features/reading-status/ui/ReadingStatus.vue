@@ -10,6 +10,7 @@ import {
   readingStatusLabels,
   type ReadingStatus,
 } from '@/entities/library'
+import { useConfirmRemoval } from '@/shared/lib'
 import { AppButton } from '@/shared/ui'
 
 const props = defineProps<{
@@ -21,6 +22,7 @@ const router = useRouter()
 const toast = useToast()
 const authStore = useAuthStore()
 const libraryStore = useLibraryStore()
+const { confirmRemoval } = useConfirmRemoval()
 
 const statusOptions = [
   { label: readingStatusLabels['want-to-read'], value: 'want-to-read' },
@@ -53,37 +55,45 @@ const selectedStatus = computed<ReadingStatus | null>({
 
 function removeFromLibrary() {
   if (!requireAuth()) return
-  libraryStore.removeBook(props.book.id)
+
+  confirmRemoval({
+    header: 'Видалити з бібліотеки?',
+    message: `Книгу «${props.book.title}» буде видалено з вашої бібліотеки разом зі статусом читання, оцінкою та відгуком.`,
+    onAccept: () => {
+      libraryStore.removeBook(props.book.id)
+      toast.add({ severity: 'info', summary: 'Книгу видалено з бібліотеки', life: 2500 })
+    },
+  })
 }
 </script>
 
 <template>
   <div class="reading-status">
     <label
-      class="reading-status__label"
-      :for="`reading-status-${book.id}`"
+        class="reading-status__label"
+        :for="`reading-status-${book.id}`"
     >
       Статус читання
     </label>
 
     <div class="reading-status__controls">
       <Select
-        v-model="selectedStatus"
-        :input-id="`reading-status-${book.id}`"
-        :options="statusOptions"
-        option-label="label"
-        option-value="value"
-        placeholder="Додати до бібліотеки"
-        class="reading-status__select"
+          v-model="selectedStatus"
+          :input-id="`reading-status-${book.id}`"
+          :options="statusOptions"
+          option-label="label"
+          option-value="value"
+          placeholder="Додати до бібліотеки"
+          class="reading-status__select"
       />
 
       <AppButton
-        v-if="selectedStatus"
-        label="Видалити"
-        icon="pi pi-trash"
-        severity="danger"
-        outlined
-        @click="removeFromLibrary"
+          v-if="selectedStatus"
+          label="Видалити"
+          icon="pi pi-trash"
+          severity="danger"
+          outlined
+          @click="removeFromLibrary"
       />
     </div>
   </div>

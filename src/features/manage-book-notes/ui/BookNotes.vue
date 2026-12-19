@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/entities/auth'
 import { useNoteStore, type BookNote } from '@/entities/note'
+import { useConfirmRemoval } from '@/shared/lib'
 import { AppButton } from '@/shared/ui'
 import type { NoteFormResult, NoteFormValues } from '../model/noteSchema'
 import BookNoteForm from './BookNoteForm.vue'
@@ -17,6 +18,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const noteStore = useNoteStore()
 const toast = useToast()
+const { confirmRemoval } = useConfirmRemoval()
 
 const isCreating = ref(false)
 const editingNoteId = ref<string | null>(null)
@@ -81,13 +83,20 @@ function handleUpdate(noteId: string, values: NoteFormResult) {
   toast.add({ severity: 'success', summary: 'Нотатку оновлено', life: 2500 })
 }
 
-function handleRemove(noteId: string) {
+function handleRemove(note: BookNote) {
   if (!requireAuth()) return
-  noteStore.removeNote(noteId)
-  if (editingNoteId.value === noteId) {
-    editingNoteId.value = null
-  }
-  toast.add({ severity: 'info', summary: 'Нотатку видалено', life: 2500 })
+
+  confirmRemoval({
+    header: 'Видалити нотатку?',
+    message: `Нотатку «${note.title}» буде видалено назавжди.`,
+    onAccept: () => {
+      noteStore.removeNote(note.id)
+      if (editingNoteId.value === note.id) {
+        editingNoteId.value = null
+      }
+      toast.add({ severity: 'info', summary: 'Нотатку видалено', life: 2500 })
+    },
+  })
 }
 </script>
 
@@ -99,11 +108,11 @@ function handleRemove(noteId: string) {
         <span v-if="notes.length" class="book-notes__count">{{ notes.length }}</span>
       </h2>
       <AppButton
-        v-if="authStore.isAuthenticated && !isCreating"
-        label="Додати нотатку"
-        icon="pi pi-plus"
-        size="small"
-        @click="startCreating"
+          v-if="authStore.isAuthenticated && !isCreating"
+          label="Додати нотатку"
+          icon="pi pi-plus"
+          size="small"
+          @click="startCreating"
       />
     </header>
 
@@ -112,20 +121,20 @@ function handleRemove(noteId: string) {
         <i class="pi pi-lock" /> Увійдіть, щоб залишати та редагувати нотатки.
       </p>
       <AppButton
-        label="Увійти"
-        icon="pi pi-sign-in"
-        size="small"
-        outlined
-        @click="goToLogin"
+          label="Увійти"
+          icon="pi pi-sign-in"
+          size="small"
+          outlined
+          @click="goToLogin"
       />
     </div>
 
     <div v-if="authStore.isAuthenticated && isCreating" class="book-notes__form">
       <BookNoteForm
-        id-prefix="note-new"
-        submit-label="Додати"
-        @submit="handleCreate"
-        @cancel="isCreating = false"
+          id-prefix="note-new"
+          submit-label="Додати"
+          @submit="handleCreate"
+          @cancel="isCreating = false"
       />
     </div>
 
@@ -136,12 +145,12 @@ function handleRemove(noteId: string) {
     <TransitionGroup name="book-notes-list" tag="ul" class="book-notes__list">
       <li v-for="note in notes" :key="note.id" class="book-notes__item">
         <BookNoteForm
-          v-if="authStore.isAuthenticated && editingNoteId === note.id"
-          :id-prefix="`note-${note.id}`"
-          :initial-values="toFormValues(note)"
-          submit-label="Зберегти зміни"
-          @submit="handleUpdate(note.id, $event)"
-          @cancel="editingNoteId = null"
+            v-if="authStore.isAuthenticated && editingNoteId === note.id"
+            :id-prefix="`note-${note.id}`"
+            :initial-values="toFormValues(note)"
+            submit-label="Зберегти зміни"
+            @submit="handleUpdate(note.id, $event)"
+            @cancel="editingNoteId = null"
         />
 
         <template v-else>
@@ -154,19 +163,19 @@ function handleRemove(noteId: string) {
             <span class="book-notes__date">{{ formatDate(note.updatedAt) }}</span>
             <div v-if="authStore.isAuthenticated" class="book-notes__actions">
               <AppButton
-                icon="pi pi-pencil"
-                label="Редагувати"
-                size="small"
-                text
-                @click="startEditing(note.id)"
+                  icon="pi pi-pencil"
+                  label="Редагувати"
+                  size="small"
+                  text
+                  @click="startEditing(note.id)"
               />
               <AppButton
-                icon="pi pi-trash"
-                label="Видалити"
-                size="small"
-                severity="danger"
-                text
-                @click="handleRemove(note.id)"
+                  icon="pi pi-trash"
+                  label="Видалити"
+                  size="small"
+                  severity="danger"
+                  text
+                  @click="handleRemove(note)"
               />
             </div>
           </footer>
