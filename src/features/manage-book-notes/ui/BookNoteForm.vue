@@ -39,52 +39,52 @@ const onSubmit = handleSubmit((values) => {
 <template>
   <form class="book-note-form" novalidate @submit.prevent="onSubmit">
     <AppInput
-        :id="`${idPrefix}-title`"
-        v-model="title"
-        label="Заголовок"
-        placeholder="Наприклад: Улюблена цитата"
-        :error="errors.title"
-        :disabled="isSubmitting"
+      :id="`${idPrefix}-title`"
+      v-model="title"
+      label="Заголовок"
+      placeholder="Наприклад: Улюблена цитата"
+      :error="errors.title"
+      :disabled="isSubmitting"
     />
 
     <div class="book-note-form__field">
       <label :for="`${idPrefix}-text`" class="book-note-form__label">Текст нотатки</label>
       <Textarea
-          :id="`${idPrefix}-text`"
-          v-model="text"
-          rows="4"
-          auto-resize
-          placeholder="Ваші думки про книгу..."
-          :invalid="!!errors.text"
-          :disabled="isSubmitting"
-          class="book-note-form__textarea"
+        :id="`${idPrefix}-text`"
+        v-model="text"
+        rows="4"
+        auto-resize
+        placeholder="Ваші думки про книгу..."
+        :invalid="!!errors.text"
+        :disabled="isSubmitting"
+        class="book-note-form__textarea"
       />
       <small v-if="errors.text" class="book-note-form__error">{{ errors.text }}</small>
     </div>
 
     <AppInput
-        :id="`${idPrefix}-page`"
-        v-model="page"
-        label="Сторінка (необов'язково)"
-        placeholder="Наприклад: 42"
-        :error="errors.page"
-        :disabled="isSubmitting"
+      :id="`${idPrefix}-page`"
+      v-model="page"
+      label="Сторінка (необов'язково)"
+      placeholder="Наприклад: 42"
+      :error="errors.page"
+      :disabled="isSubmitting"
     />
 
     <div class="book-note-form__actions">
       <AppButton
-          type="submit"
-          :label="submitLabel ?? 'Зберегти'"
-          icon="pi pi-check"
-          :loading="isSubmitting"
-          :disabled="isSubmitting"
+        type="submit"
+        :label="submitLabel ?? 'Зберегти'"
+        icon="pi pi-check"
+        :loading="isSubmitting"
+        :disabled="isSubmitting"
       />
       <AppButton
-          label="Скасувати"
-          severity="secondary"
-          text
-          :disabled="isSubmitting"
-          @click="emit('cancel')"
+        label="Скасувати"
+        severity="secondary"
+        text
+        :disabled="isSubmitting"
+        @click="emit('cancel')"
       />
     </div>
   </form>

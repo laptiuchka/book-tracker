@@ -73,20 +73,20 @@ function handleRemove(noteId: string) {
         <span v-if="notes.length" class="book-notes__count">{{ notes.length }}</span>
       </h2>
       <AppButton
-          v-if="!isCreating"
-          label="Додати нотатку"
-          icon="pi pi-plus"
-          size="small"
-          @click="startCreating"
+        v-if="!isCreating"
+        label="Додати нотатку"
+        icon="pi pi-plus"
+        size="small"
+        @click="startCreating"
       />
     </header>
 
     <div v-if="isCreating" class="book-notes__form">
       <BookNoteForm
-          id-prefix="note-new"
-          submit-label="Додати"
-          @submit="handleCreate"
-          @cancel="isCreating = false"
+        id-prefix="note-new"
+        submit-label="Додати"
+        @submit="handleCreate"
+        @cancel="isCreating = false"
       />
     </div>
 
@@ -97,12 +97,12 @@ function handleRemove(noteId: string) {
     <TransitionGroup name="book-notes-list" tag="ul" class="book-notes__list">
       <li v-for="note in notes" :key="note.id" class="book-notes__item">
         <BookNoteForm
-            v-if="editingNoteId === note.id"
-            :id-prefix="`note-${note.id}`"
-            :initial-values="toFormValues(note)"
-            submit-label="Зберегти зміни"
-            @submit="handleUpdate(note.id, $event)"
-            @cancel="editingNoteId = null"
+          v-if="editingNoteId === note.id"
+          :id-prefix="`note-${note.id}`"
+          :initial-values="toFormValues(note)"
+          submit-label="Зберегти зміни"
+          @submit="handleUpdate(note.id, $event)"
+          @cancel="editingNoteId = null"
         />
 
         <template v-else>
@@ -115,19 +115,19 @@ function handleRemove(noteId: string) {
             <span class="book-notes__date">{{ formatDate(note.updatedAt) }}</span>
             <div class="book-notes__actions">
               <AppButton
-                  icon="pi pi-pencil"
-                  label="Редагувати"
-                  size="small"
-                  text
-                  @click="startEditing(note.id)"
+                icon="pi pi-pencil"
+                label="Редагувати"
+                size="small"
+                text
+                @click="startEditing(note.id)"
               />
               <AppButton
-                  icon="pi pi-trash"
-                  label="Видалити"
-                  size="small"
-                  severity="danger"
-                  text
-                  @click="handleRemove(note.id)"
+                icon="pi pi-trash"
+                label="Видалити"
+                size="small"
+                severity="danger"
+                text
+                @click="handleRemove(note.id)"
               />
             </div>
           </footer>
