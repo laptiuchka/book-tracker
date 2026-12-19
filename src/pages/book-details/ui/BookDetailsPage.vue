@@ -1,9 +1,11 @@
-
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import Rating from 'primevue/rating'
+import Textarea from 'primevue/textarea'
 import { bookRepository, type BookDetails } from '@/entities/book'
 import { authorRepository, type Author } from '@/entities/author'
+import { useLibraryStore } from '@/entities/library'
 import { ReadingStatus } from '@/features/reading-status'
 import { BookNotes } from '@/features/manage-book-notes'
 import { AppButton, AppCard, AppStateBox } from '@/shared/ui'
@@ -11,6 +13,7 @@ import BookCover from './BookCover.vue'
 
 const route = useRoute()
 const router = useRouter()
+const libraryStore = useLibraryStore()
 
 const book = ref<BookDetails | null>(null)
 const authors = ref<Author[]>([])
@@ -18,7 +21,45 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const authorsError = ref(false)
 
+const reviewRating = ref<number | undefined>(undefined)
+const reviewText = ref('')
+const reviewSaved = ref(false)
+
 let requestId = 0
+
+const libraryBook = computed(() =>
+  book.value ? libraryStore.getBook(book.value.id) : undefined,
+)
+
+const isCompleted = computed(() => libraryBook.value?.status === 'completed')
+
+function syncReviewFromStore() {
+  reviewRating.value = libraryBook.value?.userRating
+  reviewText.value = libraryBook.value?.userReview ?? ''
+  reviewSaved.value = false
+}
+
+function saveReview() {
+  if (!book.value) return
+
+  libraryStore.setReview(book.value.id, {
+    userRating: reviewRating.value,
+    userReview: reviewText.value,
+  })
+  reviewSaved.value = true
+}
+
+function clearReview() {
+  if (!book.value) return
+
+  reviewRating.value = undefined
+  reviewText.value = ''
+  libraryStore.setReview(book.value.id, {
+    userRating: undefined,
+    userReview: undefined,
+  })
+  reviewSaved.value = false
+}
 
 async function loadBook() {
   const currentRequest = ++requestId
@@ -38,35 +79,37 @@ async function loadBook() {
     const details = await bookRepository.getById(id)
 
     const results = await Promise.allSettled(
-        details.authorIds.map((authorId) =>
-            authorRepository.getById(authorId),
-        ),
+      details.authorIds.map((authorId) =>
+        authorRepository.getById(authorId),
+      ),
     )
 
     if (currentRequest !== requestId) return
 
     authors.value = results
-        .filter(
-            (result): result is PromiseFulfilledResult<Author> =>
-                result.status === 'fulfilled',
-        )
-        .map((result) => result.value)
+      .filter(
+        (result): result is PromiseFulfilledResult<Author> =>
+          result.status === 'fulfilled',
+      )
+      .map((result) => result.value)
 
     authorsError.value = results.some(
-        (result) => result.status === 'rejected',
+      (result) => result.status === 'rejected',
     )
 
     book.value = {
       ...details,
       authors: authors.value.map((author) => author.name),
     }
+
+    syncReviewFromStore()
   } catch (err) {
     if (currentRequest !== requestId) return
 
     error.value =
-        err instanceof Error
-            ? err.message
-            : 'Не вдалося завантажити інформацію про книгу.'
+      err instanceof Error
+        ? err.message
+        : 'Не вдалося завантажити інформацію про книгу.'
   } finally {
     if (currentRequest === requestId) {
       loading.value = false
@@ -87,6 +130,10 @@ function goToCatalog() {
 }
 
 watch(() => route.params.id, loadBook, { immediate: true })
+watch(
+  () => [libraryBook.value?.userRating, libraryBook.value?.userReview],
+  syncReviewFromStore,
+)
 </script>
 
 <template>
@@ -159,9 +206,66 @@ watch(() => route.params.id, loadBook, { immediate: true })
           </div>
         </div>
 
+        <section
+          v-if="isCompleted"
+          class="book-details-page__review"
+        >
+          <div class="book-details-page__review-header">
+            <h2 class="book-details-page__section-title">
+              Мій відгук
+            </h2>
+            <span class="book-details-page__review-hint">необов'язково</span>
+          </div>
+
+          <div class="book-details-page__review-field">
+            <span class="book-details-page__review-label">Оцінка</span>
+            <Rating v-model="reviewRating" :stars="5" @update:model-value="reviewSaved = false" />
+          </div>
+
+          <div class="book-details-page__review-field">
+            <label
+              for="book-user-review"
+              class="book-details-page__review-label"
+            >
+              Враження про книгу
+            </label>
+            <Textarea
+              id="book-user-review"
+              v-model="reviewText"
+              rows="3"
+              auto-resize
+              placeholder="Поділіться враженнями від прочитаної книги..."
+              class="book-details-page__review-textarea"
+              @input="reviewSaved = false"
+            />
+          </div>
+
+          <div class="book-details-page__review-actions">
+            <AppButton
+              label="Зберегти відгук"
+              icon="pi pi-check"
+              size="small"
+              @click="saveReview"
+            />
+            <AppButton
+              v-if="reviewRating || reviewText"
+              label="Очистити"
+              icon="pi pi-times"
+              size="small"
+              severity="secondary"
+              outlined
+              @click="clearReview"
+            />
+            <span v-if="reviewSaved" class="book-details-page__review-saved">
+              Відгук збережено
+            </span>
+          </div>
+        </section>
+
         <section class="book-details-page__notes">
           <BookNotes :book-id="book.id" />
         </section>
+
         <section class="book-details-page__author-info">
           <h2 class="book-details-page__section-title">
             {{ book.authorIds.length > 1 ? 'Про авторів' : 'Про автора' }}
@@ -287,6 +391,55 @@ watch(() => route.params.id, loadBook, { immediate: true })
     white-space: pre-line;
     overflow-wrap: anywhere;
     color: var(--text-secondary);
+  }
+
+  &__review {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  &__review-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+  }
+
+  &__review-hint {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  &__review-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+  }
+
+  &__review-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  &__review-textarea {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  &__review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__review-saved {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent-color);
   }
 
   &__notes {
