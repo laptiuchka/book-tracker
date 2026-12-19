@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
 import Aura from '@primevue/themes/aura'
 
@@ -21,10 +22,11 @@ app.use(PrimeVue, {
   theme: {
     preset: Aura,
     options: {
-      darkModeSelector: '.dark-theme',
+      darkModeSelector: '.dark',
     },
   },
 })
+app.use(ConfirmationService)
 app.use(ToastService)
 
 app.mount('#app')

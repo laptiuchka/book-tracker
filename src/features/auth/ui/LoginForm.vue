@@ -135,6 +135,16 @@ const onSubmit = handleSubmit(async (values) => {
   &__submit {
     width: 100%;
     margin-top: 0.25rem;
+    --p-button-primary-background: var(--accent-color);
+    --p-button-primary-border-color: var(--accent-color);
+    --p-button-primary-hover-background: var(--accent-color);
+    --p-button-primary-hover-border-color: var(--accent-color);
+    --p-button-primary-active-background: var(--accent-color);
+    --p-button-primary-active-border-color: var(--accent-color);
+    --p-button-primary-color: var(--bg-card);
+    --p-button-primary-hover-color: var(--bg-card);
+    --p-button-primary-active-color: var(--bg-card);
+    --p-button-focus-ring-color: var(--accent-color);
   }
 }
 </style>
