@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import Select from 'primevue/select'
 import { AppButton, AppInput } from '@/shared/ui'
@@ -30,10 +29,10 @@ const sortOptions: Array<{ label: string; value: BookSortOption }> = [
 <template>
   <div class="book-search-bar">
     <div class="book-search-bar__input">
+      <i class="pi pi-search book-search-bar__icon" aria-hidden="true" />
       <AppInput
         :model-value="query"
-        placeholder="Пошук книг за назвою або автором (наприклад, Harry Potter)..."
-        :disabled="disabled"
+        placeholder="Пошук книг за назвою або автором (мінімум 3 символи)..."
         @update:model-value="$emit('update:query', $event)"
       />
     </div>
@@ -89,7 +88,23 @@ const sortOptions: Array<{ label: string; value: BookSortOption }> = [
   border-radius: 12px;
 
   &__input {
+    position: relative;
     flex: 1 1 320px;
+
+    :deep(.app-input__field) {
+      padding-left: 2.35rem;
+    }
+  }
+
+  &__icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    pointer-events: none;
+    z-index: 1;
   }
 
   &__controls {
