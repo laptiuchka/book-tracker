@@ -123,7 +123,26 @@ watch(() => route.params.id, loadBook, { immediate: true })
             </h1>
 
             <p class="book-details-page__author">
-              {{ book.authors.join(', ') || 'Невідомий автор' }}
+              <template v-if="authors.length">
+                <template v-for="(author, index) in authors" :key="author.id">
+                  <span v-if="index > 0">, </span>
+                  <a
+                    v-if="author.wikipediaUrl"
+                    :href="author.wikipediaUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="book-details-page__author-link"
+                    title="Відкрити у Wikipedia (нова вкладка)"
+                  >
+                    {{ author.name }}
+                    <i class="pi pi-external-link" aria-hidden="true" />
+                  </a>
+                  <span v-else>{{ author.name }}</span>
+                </template>
+              </template>
+              <template v-else>
+                Невідомий автор
+              </template>
             </p>
 
             <p v-if="book.publishYear" class="book-details-page__publish-year">
@@ -162,6 +181,7 @@ watch(() => route.params.id, loadBook, { immediate: true })
         <section class="book-details-page__notes">
           <BookNotes :book-id="book.id" />
         </section>
+
         <section class="book-details-page__author-info">
           <h2 class="book-details-page__section-title">
             {{ book.authorIds.length > 1 ? 'Про авторів' : 'Про автора' }}
@@ -182,7 +202,18 @@ watch(() => route.params.id, loadBook, { immediate: true })
 
             <div class="book-details-page__author-content">
               <h3 class="book-details-page__author-name">
-                {{ author.name }}
+                <a
+                  v-if="author.wikipediaUrl"
+                  :href="author.wikipediaUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="book-details-page__author-link"
+                  title="Відкрити у Wikipedia (нова вкладка)"
+                >
+                  {{ author.name }}
+                  <i class="pi pi-external-link" aria-hidden="true" />
+                </a>
+                <span v-else>{{ author.name }}</span>
               </h3>
 
               <p
@@ -248,6 +279,27 @@ watch(() => route.params.id, loadBook, { immediate: true })
   &__author {
     margin: 0 0 1.5rem;
     color: var(--text-secondary);
+  }
+
+  &__author-link {
+    color: var(--accent-color);
+    text-decoration: none;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    .pi {
+      margin-left: 0.25rem;
+      font-size: 0.75rem;
+    }
   }
 
   &__publish-year {
