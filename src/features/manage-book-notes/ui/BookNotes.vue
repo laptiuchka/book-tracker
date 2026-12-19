@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import { useAuthStore } from '@/entities/auth'
 import { useNoteStore, type BookNote } from '@/entities/note'
 import { AppButton } from '@/shared/ui'
 import type { NoteFormResult, NoteFormValues } from '../model/noteSchema'
@@ -10,6 +12,9 @@ const props = defineProps<{
   bookId: string
 }>()
 
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
 const noteStore = useNoteStore()
 const toast = useToast()
 
@@ -34,29 +39,50 @@ function formatDate(value: string) {
   })
 }
 
+function requireAuth(): boolean {
+  if (authStore.isAuthenticated) return true
+
+  toast.add({
+    severity: 'warn',
+    summary: 'Потрібен вхід',
+    detail: 'Увійдіть, щоб залишати та редагувати нотатки.',
+    life: 3000,
+  })
+  return false
+}
+
+function goToLogin() {
+  router.push({ name: 'login', query: { redirect: route.fullPath } })
+}
+
 function startCreating() {
+  if (!requireAuth()) return
   editingNoteId.value = null
   isCreating.value = true
 }
 
 function startEditing(noteId: string) {
+  if (!requireAuth()) return
   isCreating.value = false
   editingNoteId.value = noteId
 }
 
 function handleCreate(values: NoteFormResult) {
+  if (!requireAuth()) return
   noteStore.addNote({ bookId: props.bookId, ...values })
   isCreating.value = false
   toast.add({ severity: 'success', summary: 'Нотатку додано', life: 2500 })
 }
 
 function handleUpdate(noteId: string, values: NoteFormResult) {
+  if (!requireAuth()) return
   noteStore.updateNote(noteId, values)
   editingNoteId.value = null
   toast.add({ severity: 'success', summary: 'Нотатку оновлено', life: 2500 })
 }
 
 function handleRemove(noteId: string) {
+  if (!requireAuth()) return
   noteStore.removeNote(noteId)
   if (editingNoteId.value === noteId) {
     editingNoteId.value = null
@@ -73,7 +99,7 @@ function handleRemove(noteId: string) {
         <span v-if="notes.length" class="book-notes__count">{{ notes.length }}</span>
       </h2>
       <AppButton
-        v-if="!isCreating"
+        v-if="authStore.isAuthenticated && !isCreating"
         label="Додати нотатку"
         icon="pi pi-plus"
         size="small"
@@ -81,7 +107,20 @@ function handleRemove(noteId: string) {
       />
     </header>
 
-    <div v-if="isCreating" class="book-notes__form">
+    <div v-if="!authStore.isAuthenticated" class="book-notes__guest">
+      <p class="book-notes__guest-text">
+        <i class="pi pi-lock" /> Увійдіть, щоб залишати та редагувати нотатки.
+      </p>
+      <AppButton
+        label="Увійти"
+        icon="pi pi-sign-in"
+        size="small"
+        outlined
+        @click="goToLogin"
+      />
+    </div>
+
+    <div v-if="authStore.isAuthenticated && isCreating" class="book-notes__form">
       <BookNoteForm
         id-prefix="note-new"
         submit-label="Додати"
@@ -97,7 +136,7 @@ function handleRemove(noteId: string) {
     <TransitionGroup name="book-notes-list" tag="ul" class="book-notes__list">
       <li v-for="note in notes" :key="note.id" class="book-notes__item">
         <BookNoteForm
-          v-if="editingNoteId === note.id"
+          v-if="authStore.isAuthenticated && editingNoteId === note.id"
           :id-prefix="`note-${note.id}`"
           :initial-values="toFormValues(note)"
           submit-label="Зберегти зміни"
@@ -113,7 +152,7 @@ function handleRemove(noteId: string) {
           <p class="book-notes__text">{{ note.text }}</p>
           <footer class="book-notes__item-footer">
             <span class="book-notes__date">{{ formatDate(note.updatedAt) }}</span>
-            <div class="book-notes__actions">
+            <div v-if="authStore.isAuthenticated" class="book-notes__actions">
               <AppButton
                 icon="pi pi-pencil"
                 label="Редагувати"
@@ -176,6 +215,26 @@ function handleRemove(noteId: string) {
     border: 1px solid var(--border-color);
     border-radius: 10px;
     background-color: var(--bg-primary);
+  }
+
+  &__guest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px dashed var(--border-color);
+    border-radius: 10px;
+    background-color: var(--bg-secondary);
+  }
+
+  &__guest-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--text-secondary);
   }
 
   &__empty {
