@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -6,6 +5,7 @@ import Paginator, { type PageState } from 'primevue/paginator'
 
 import { BookCard, bookRepository, type Book } from '@/entities/book'
 import { BookSearchBar, type BookSortOption } from '@/features/search-books'
+import { FavoriteToggle } from '@/features/toggle-favorite'
 import { useDebounce } from '@/shared/lib'
 import { AppButton, AppStateBox } from '@/shared/ui'
 
@@ -187,37 +187,41 @@ function openBookDetails(bookId: string) {
     </header>
 
     <BookSearchBar
-      v-model:query="searchQuery"
-      v-model:sort="sortBy"
-      :subject="subject"
-      :disabled="isLoading"
-      @reset="handleResetFilters"
-      @clear-subject="handleClearSubject"
+        v-model:query="searchQuery"
+        v-model:sort="sortBy"
+        :subject="subject"
+        :disabled="isLoading"
+        @reset="handleResetFilters"
+        @clear-subject="handleClearSubject"
     />
 
     <AppStateBox
-      :loading="isLoading"
-      :error="errorMessage"
-      :empty="!books.length"
-      empty-title="Книг за вашим запитом не знайдено"
-      empty-description="Спробуйте змінити пошуковий запит або скинути фільтри"
-      @retry="fetchBooks"
+        :loading="isLoading"
+        :error="errorMessage"
+        :empty="!books.length"
+        empty-title="Книг за вашим запитом не знайдено"
+        empty-description="Спробуйте змінити пошуковий запит або скинути фільтри"
+        @retry="fetchBooks"
     >
       <TransitionGroup name="catalog-list" tag="div" class="catalog-page__grid">
         <BookCard
-          v-for="book in books"
-          :key="book.id"
-          :book="book"
-          @select="openBookDetails"
+            v-for="book in books"
+            :key="book.id"
+            :book="book"
+            @select="openBookDetails"
         >
+          <template #overlay>
+            <FavoriteToggle :book="book" />
+          </template>
+
           <template #actions>
             <AppButton
-              label="Детальніше"
-              icon="pi pi-arrow-right"
-              size="small"
-              outlined
-              class="catalog-page__details-btn"
-              @click="openBookDetails(book.id)"
+                label="Детальніше"
+                icon="pi pi-arrow-right"
+                size="small"
+                outlined
+                class="catalog-page__details-btn"
+                @click="openBookDetails(book.id)"
             />
           </template>
         </BookCard>
@@ -225,10 +229,10 @@ function openBookDetails(bookId: string) {
 
       <div v-if="totalRecords > PAGE_LIMIT" class="catalog-page__pagination">
         <Paginator
-          :rows="PAGE_LIMIT"
-          :total-records="Math.min(totalRecords, 1000)"
-          :first="(currentPage - 1) * PAGE_LIMIT"
-          @page="handlePageChange"
+            :rows="PAGE_LIMIT"
+            :total-records="Math.min(totalRecords, 1000)"
+            :first="(currentPage - 1) * PAGE_LIMIT"
+            @page="handlePageChange"
         />
       </div>
     </AppStateBox>
