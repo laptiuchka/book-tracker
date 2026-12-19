@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { RouterLink, useRouter } from 'vue-router'
+import { ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import Drawer from 'primevue/drawer'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/entities/auth'
@@ -7,13 +9,29 @@ import { useLibraryStore } from '@/entities/library'
 import { ThemeToggle } from '@/features/theme-toggle'
 import { AppButton } from '@/shared/ui'
 
+const route = useRoute()
 const router = useRouter()
 const confirm = useConfirm()
 const toast = useToast()
 const authStore = useAuthStore()
 const libraryStore = useLibraryStore()
 
+const isMobileMenuOpen = ref(false)
+
+watch(
+  () => route.fullPath,
+  () => {
+    isMobileMenuOpen.value = false
+  },
+)
+
+function goToLogin() {
+  isMobileMenuOpen.value = false
+  router.push({ name: 'login' })
+}
+
 function confirmLogout() {
+  isMobileMenuOpen.value = false
   confirm.require({
     message: 'Ви впевнені, що хочете вийти з акаунту?',
     header: 'Підтвердження виходу',
@@ -101,11 +119,81 @@ function confirmLogout() {
             icon="pi pi-sign-in"
             size="small"
             class="app-header__login-btn"
-            @click="router.push({ name: 'login' })"
+            @click="goToLogin"
           />
         </div>
+
+        <button
+          type="button"
+          class="app-header__burger"
+          aria-label="Відкрити меню навігації"
+          :aria-expanded="isMobileMenuOpen"
+          @click="isMobileMenuOpen = true"
+        >
+          <i class="pi pi-bars" aria-hidden="true" />
+        </button>
       </div>
     </div>
+
+    <Drawer
+      v-model:visible="isMobileMenuOpen"
+      position="right"
+      header="Меню"
+      class="app-header__drawer"
+    >
+      <nav class="app-header__mobile-nav" aria-label="Мобільна навігація">
+        <RouterLink
+          to="/"
+          class="app-header__mobile-link"
+          active-class="app-header__mobile-link--active"
+          @click="isMobileMenuOpen = false"
+        >
+          <i class="pi pi-search" aria-hidden="true" />
+          <span>Каталог</span>
+        </RouterLink>
+
+        <RouterLink
+          to="/library"
+          class="app-header__mobile-link"
+          active-class="app-header__mobile-link--active"
+          @click="isMobileMenuOpen = false"
+        >
+          <i class="pi pi-bookmark" aria-hidden="true" />
+          <span>Моя бібліотека</span>
+          <span
+            v-if="authStore.isAuthenticated && libraryStore.totalBooks > 0"
+            class="app-header__badge"
+          >
+            {{ libraryStore.totalBooks }}
+          </span>
+        </RouterLink>
+      </nav>
+
+      <div class="app-header__mobile-auth">
+        <template v-if="authStore.isAuthenticated">
+          <div class="app-header__mobile-user">
+            <i class="pi pi-user" aria-hidden="true" />
+            <span>{{ authStore.user?.name }}</span>
+          </div>
+          <AppButton
+            label="Вийти"
+            icon="pi pi-sign-out"
+            severity="danger"
+            outlined
+            class="app-header__mobile-btn"
+            @click="confirmLogout"
+          />
+        </template>
+
+        <AppButton
+          v-else
+          label="Увійти"
+          icon="pi pi-sign-in"
+          class="app-header__login-btn app-header__mobile-btn"
+          @click="goToLogin"
+        />
+      </div>
+    </Drawer>
   </header>
 </template>
 
@@ -226,21 +314,93 @@ function confirmLogout() {
     --p-button-primary-active-color: var(--bg-card);
     --p-button-focus-ring-color: var(--accent-color);
   }
+
+  &__burger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-color);
+    }
+  }
+
+  &__mobile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  &__mobile-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text-secondary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      background-color: var(--accent-soft);
+      color: var(--text-primary);
+    }
+
+    &--active {
+      background-color: var(--accent-soft);
+      color: var(--accent-color);
+    }
+  }
+
+  &__mobile-auth {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  &__mobile-user {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  &__mobile-btn {
+    width: 100%;
+  }
 }
 
 @media (max-width: 640px) {
   .app-header {
     &__container {
-      flex-wrap: wrap;
       padding: 0.65rem 1rem;
     }
 
-    &__right {
-      width: 100%;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      border-top: 1px solid var(--border-color);
-      padding-top: 0.5rem;
+    &__nav,
+    &__auth {
+      display: none;
+    }
+
+    &__burger {
+      display: inline-flex;
     }
   }
 }
