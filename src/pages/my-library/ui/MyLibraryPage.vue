@@ -8,6 +8,7 @@ import { readingStatusLabels, useLibraryStore } from '@/entities/library'
 import { useNoteStore } from '@/entities/note'
 import { LibraryFilters, useLibraryFilters } from '@/features/filter-library'
 import { ReadingStatus } from '@/features/reading-status'
+import { FavoriteToggle } from '@/features/toggle-favorite'
 import { AppButton, AppStateBox } from '@/shared/ui'
 
 const router = useRouter()
@@ -19,7 +20,7 @@ const { notes } = storeToRefs(noteStore)
 const activeTab = ref<'books' | 'notes'>('books')
 
 const { status, sort, counts, filteredBooks, hasActiveFilters, resetFilters } =
-  useLibraryFilters(books)
+    useLibraryFilters(books)
 
 const isLibraryEmpty = computed(() => totalBooks.value === 0)
 
@@ -30,21 +31,21 @@ const emptyTitle = computed(() => {
 })
 
 const emptyDescription = computed(() =>
-  isLibraryEmpty.value
-    ? 'Знайдіть книгу в каталогу та оберіть для неї статус читання'
-    : 'Оберіть інший статус або скиньте фільтри',
+    isLibraryEmpty.value
+        ? 'Знайдіть книгу в каталогу та оберіть для неї статус читання'
+        : 'Оберіть інший статус або скиньте фільтри',
 )
 
 const allNotesWithBooks = computed(() => {
   return [...notes.value]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .map((note) => {
-      const libraryBook = books.value.find((item) => item.id === note.bookId)
-      return {
-        ...note,
-        bookTitle: libraryBook?.title ?? 'Перейти до книги',
-      }
-    })
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((note) => {
+        const libraryBook = books.value.find((item) => item.id === note.bookId)
+        return {
+          ...note,
+          bookTitle: libraryBook?.title ?? 'Перейти до книги',
+        }
+      })
 })
 
 function getNotesCount(bookId: string): number {
@@ -97,12 +98,12 @@ function openCatalog() {
 
     <div class="my-library-page__tabs" role="tablist">
       <button
-        type="button"
-        role="tab"
-        class="my-library-page__tab"
-        :class="{ 'my-library-page__tab--active': activeTab === 'books' }"
-        :aria-selected="activeTab === 'books'"
-        @click="activeTab = 'books'"
+          type="button"
+          role="tab"
+          class="my-library-page__tab"
+          :class="{ 'my-library-page__tab--active': activeTab === 'books' }"
+          :aria-selected="activeTab === 'books'"
+          @click="activeTab = 'books'"
       >
         <i class="pi pi-book" aria-hidden="true" />
         <span>Книги</span>
@@ -110,12 +111,12 @@ function openCatalog() {
       </button>
 
       <button
-        type="button"
-        role="tab"
-        class="my-library-page__tab"
-        :class="{ 'my-library-page__tab--active': activeTab === 'notes' }"
-        :aria-selected="activeTab === 'notes'"
-        @click="activeTab = 'notes'"
+          type="button"
+          role="tab"
+          class="my-library-page__tab"
+          :class="{ 'my-library-page__tab--active': activeTab === 'notes' }"
+          :aria-selected="activeTab === 'notes'"
+          @click="activeTab = 'notes'"
       >
         <i class="pi pi-file-edit" aria-hidden="true" />
         <span>Мої нотатки</span>
@@ -125,45 +126,49 @@ function openCatalog() {
 
     <template v-if="activeTab === 'books'">
       <LibraryFilters
-        v-if="!isLibraryEmpty"
-        v-model:status="status"
-        v-model:sort="sort"
-        :counts="counts"
-        :can-reset="hasActiveFilters"
-        @reset="resetFilters"
+          v-if="!isLibraryEmpty"
+          v-model:status="status"
+          v-model:sort="sort"
+          :counts="counts"
+          :can-reset="hasActiveFilters"
+          @reset="resetFilters"
       />
 
       <AppStateBox
-        :empty="!filteredBooks.length"
-        :empty-title="emptyTitle"
-        :empty-description="emptyDescription"
+          :empty="!filteredBooks.length"
+          :empty-title="emptyTitle"
+          :empty-description="emptyDescription"
       >
         <TransitionGroup name="library-list" tag="div" class="my-library-page__grid">
           <BookCard
-            v-for="book in filteredBooks"
-            :key="book.id"
-            :book="book"
-            @select="openBookDetails"
+              v-for="book in filteredBooks"
+              :key="book.id"
+              :book="book"
+              @select="openBookDetails"
           >
+            <template #overlay>
+              <FavoriteToggle :book="book" />
+            </template>
+
             <template #actions>
               <div class="my-library-page__card-actions">
                 <div
-                  v-if="getNotesCount(book.id) > 0 || book.userRating"
-                  class="my-library-page__card-meta"
+                    v-if="getNotesCount(book.id) > 0 || book.userRating"
+                    class="my-library-page__card-meta"
                 >
                   <span
-                    v-if="getNotesCount(book.id) > 0"
-                    class="my-library-page__badge"
-                    title="Кількість нотаток до книги"
+                      v-if="getNotesCount(book.id) > 0"
+                      class="my-library-page__badge"
+                      title="Кількість нотаток до книги"
                   >
                     <i class="pi pi-file-edit" aria-hidden="true" />
                     {{ getNotesCount(book.id) }}
                   </span>
 
                   <span
-                    v-if="book.userRating"
-                    class="my-library-page__badge my-library-page__badge--rating"
-                    title="Моя оцінка"
+                      v-if="book.userRating"
+                      class="my-library-page__badge my-library-page__badge--rating"
+                      title="Моя оцінка"
                   >
                     <i class="pi pi-star-fill" aria-hidden="true" />
                     {{ book.userRating }}/5
@@ -172,12 +177,12 @@ function openCatalog() {
 
                 <ReadingStatus :book="book" />
                 <AppButton
-                  label="Детальніше"
-                  icon="pi pi-arrow-right"
-                  size="small"
-                  outlined
-                  class="my-library-page__details-btn"
-                  @click="openBookDetails(book.id)"
+                    label="Детальніше"
+                    icon="pi pi-arrow-right"
+                    size="small"
+                    outlined
+                    class="my-library-page__details-btn"
+                    @click="openBookDetails(book.id)"
                 />
               </div>
             </template>
@@ -192,15 +197,15 @@ function openCatalog() {
 
     <div v-else class="my-library-page__notes">
       <AppStateBox
-        :empty="!allNotesWithBooks.length"
-        empty-title="Нотаток ще немає"
-        empty-description="Додайте свою першу нотатку на сторінці будь-якої книги"
+          :empty="!allNotesWithBooks.length"
+          empty-title="Нотаток ще немає"
+          empty-description="Додайте свою першу нотатку на сторінці будь-якої книги"
       >
         <div class="my-library-page__notes-list">
           <article
-            v-for="note in allNotesWithBooks"
-            :key="note.id"
-            class="my-library-page__note-card"
+              v-for="note in allNotesWithBooks"
+              :key="note.id"
+              class="my-library-page__note-card"
           >
             <div class="my-library-page__note-header">
               <h3 class="my-library-page__note-title">{{ note.title }}</h3>
@@ -217,11 +222,11 @@ function openCatalog() {
               </span>
 
               <AppButton
-                :label="note.bookTitle"
-                icon="pi pi-arrow-right"
-                size="small"
-                text
-                @click="openBookDetails(note.bookId)"
+                  :label="note.bookTitle"
+                  icon="pi pi-arrow-right"
+                  size="small"
+                  text
+                  @click="openBookDetails(note.bookId)"
               />
             </div>
           </article>
