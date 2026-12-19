@@ -1,5 +1,6 @@
+
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Paginator, { type PageState } from 'primevue/paginator'
 
@@ -17,37 +18,81 @@ const PAGE_LIMIT = 12
 const route = useRoute()
 const router = useRouter()
 
-const searchQuery = ref<string>(typeof route.query.q === 'string' ? route.query.q : '')
-const sortBy = ref<BookSortOption>(
-  route.query.sort === 'new' || route.query.sort === 'old' || route.query.sort === 'rating'
-    ? route.query.sort
-    : '',
-)
-const currentPage = ref<number>(Math.max(1, Number(route.query.page) || 1))
+function readQuery(key: string): string {
+  const value = route.query[key]
+  return typeof value === 'string' ? value : ''
+}
+
+const searchQuery = ref(readQuery('q'))
+const subject = computed(() => readQuery('subject').trim())
+
+const sortBy = computed<BookSortOption>({
+  get: () => {
+    const sort = readQuery('sort')
+
+    return sort === 'new' || sort === 'old' || sort === 'rating'
+        ? sort
+        : ''
+  },
+  set: (sort) => {
+    updateFilters(searchQuery.value, sort, subject.value)
+  },
+})
+
+const currentPage = computed(() => {
+  const page = Number(readQuery('page'))
+
+  return Number.isInteger(page) && page > 0 ? page : 1
+})
 
 const debouncedQuery = useDebounce(searchQuery, 450)
 
 const books = ref<Book[]>([])
-const totalRecords = ref<number>(0)
-const isLoading = ref<boolean>(false)
+const totalRecords = ref(0)
+const isLoading = ref(false)
 const errorMessage = ref<string | null>(null)
 
 let requestId = 0
 
-function syncUrlQuery() {
+function updateFilters(
+    search: string,
+    sort: BookSortOption,
+    selectedSubject: string,
+    page = 1,
+) {
   const query: Record<string, string> = {}
 
-  if (debouncedQuery.value.trim()) {
-    query.q = debouncedQuery.value.trim()
-  }
-  if (sortBy.value) {
-    query.sort = sortBy.value
-  }
-  if (currentPage.value > 1) {
-    query.page = String(currentPage.value)
+  if (search.trim()) {
+    query.q = search.trim()
   }
 
-  router.replace({ query })
+  if (sort) {
+    query.sort = sort
+  }
+
+  if (selectedSubject) {
+    query.subject = selectedSubject
+  }
+
+  if (page > 1) {
+    query.page = String(page)
+  }
+
+  router.replace({ name: 'catalog', query })
+}
+
+function buildSearchQuery(): string {
+  const query = readQuery('q').trim()
+
+  if (!subject.value) return query
+
+  const escapedSubject = subject.value
+      .replace(/\\/g, '\\\\')
+      .replace(/"/g, '\\"')
+
+  const subjectQuery = `subject:"${escapedSubject}"`
+
+  return query ? `(${query}) AND ${subjectQuery}` : subjectQuery
 }
 
 async function fetchBooks() {
@@ -57,7 +102,7 @@ async function fetchBooks() {
 
   try {
     const result = await bookRepository.search({
-      query: debouncedQuery.value,
+      query: buildSearchQuery(),
       page: currentPage.value,
       limit: PAGE_LIMIT,
       sort: sortBy.value,
@@ -71,7 +116,7 @@ async function fetchBooks() {
     if (currentRequest !== requestId) return
 
     errorMessage.value =
-      err instanceof Error ? err.message : 'Не вдалося завантажити каталог книг.'
+        err instanceof Error ? err.message : 'Не вдалося завантажити каталог книг.'
   } finally {
     if (currentRequest === requestId) {
       isLoading.value = false
@@ -79,38 +124,51 @@ async function fetchBooks() {
   }
 }
 
-watch(debouncedQuery, () => {
-  currentPage.value = 1
-  syncUrlQuery()
-  fetchBooks()
+watch(debouncedQuery, (value) => {
+  if (route.name !== 'catalog' || value !== searchQuery.value) return
+  if (value.trim() === readQuery('q')) return
+
+  updateFilters(value, sortBy.value, subject.value)
 })
 
-watch(sortBy, () => {
-  currentPage.value = 1
-  syncUrlQuery()
-  fetchBooks()
-})
+watch(
+    () => route.name === 'catalog' ? route.fullPath : null,
+    (path) => {
+      if (!path) {
+        requestId++
+        isLoading.value = false
+        return
+      }
+
+      searchQuery.value = readQuery('q')
+      fetchBooks()
+    },
+    { immediate: true },
+)
 
 function handlePageChange(event: PageState) {
-  currentPage.value = event.page + 1
-  syncUrlQuery()
-  fetchBooks()
+  updateFilters(
+      searchQuery.value,
+      sortBy.value,
+      subject.value,
+      event.page + 1,
+  )
+
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function handleResetFilters() {
   searchQuery.value = ''
-  sortBy.value = ''
-  currentPage.value = 1
+  updateFilters('', '', '')
+}
+
+function handleClearSubject() {
+  updateFilters(searchQuery.value, sortBy.value, '')
 }
 
 function openBookDetails(bookId: string) {
   router.push({ name: 'book-details', params: { id: bookId } })
 }
-
-onMounted(() => {
-  fetchBooks()
-})
 </script>
 
 <template>
@@ -122,6 +180,7 @@ onMounted(() => {
           Знаходьте книги у базі Open Library та переглядайте детальну інформацію
         </p>
       </div>
+
       <span v-if="!isLoading && !errorMessage" class="catalog-page__counter">
         Знайдено: {{ totalRecords.toLocaleString() }}
       </span>
@@ -130,8 +189,10 @@ onMounted(() => {
     <BookSearchBar
       v-model:query="searchQuery"
       v-model:sort="sortBy"
+      :subject="subject"
       :disabled="isLoading"
       @reset="handleResetFilters"
+      @clear-subject="handleClearSubject"
     />
 
     <AppStateBox
@@ -274,5 +335,4 @@ onMounted(() => {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
 </style>
