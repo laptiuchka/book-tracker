@@ -225,7 +225,26 @@ watch(
             </h1>
 
             <p class="book-details-page__author">
-              {{ book.authors.join(', ') || 'Невідомий автор' }}
+              <template v-if="authors.length">
+                <template v-for="(author, index) in authors" :key="author.id">
+                  <span v-if="index > 0">, </span>
+                  <a
+                    v-if="author.wikipediaUrl"
+                    :href="author.wikipediaUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="book-details-page__author-link"
+                    title="Відкрити у Wikipedia (нова вкладка)"
+                  >
+                    {{ author.name }}
+                    <i class="pi pi-external-link" aria-hidden="true" />
+                  </a>
+                  <span v-else>{{ author.name }}</span>
+                </template>
+              </template>
+              <template v-else>
+                Невідомий автор
+              </template>
             </p>
 
             <p v-if="book.publishYear" class="book-details-page__publish-year">
@@ -240,13 +259,14 @@ watch(
               v-if="book.subjects.length"
               class="book-details-page__subjects"
             >
-              <span
+              <RouterLink
                 v-for="subject in book.subjects"
                 :key="subject"
+                :to="{ name: 'catalog', query: { subject } }"
                 class="book-details-page__subject"
               >
                 {{ subject }}
-              </span>
+              </RouterLink>
             </div>
 
             <section class="book-details-page__section">
@@ -389,7 +409,18 @@ watch(
 
             <div class="book-details-page__author-content">
               <h3 class="book-details-page__author-name">
-                {{ author.name }}
+                <a
+                  v-if="author.wikipediaUrl"
+                  :href="author.wikipediaUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="book-details-page__author-link"
+                  title="Відкрити у Wikipedia (нова вкладка)"
+                >
+                  {{ author.name }}
+                  <i class="pi pi-external-link" aria-hidden="true" />
+                </a>
+                <span v-else>{{ author.name }}</span>
               </h3>
 
               <p
@@ -457,6 +488,27 @@ watch(
     color: var(--text-secondary);
   }
 
+  &__author-link {
+    color: var(--accent-color);
+    text-decoration: none;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    .pi {
+      margin-left: 0.25rem;
+      font-size: 0.75rem;
+    }
+  }
+
   &__publish-year {
     margin: 0 0 1.5rem;
     font-size: 0.875rem;
@@ -476,10 +528,26 @@ watch(
 
   &__subject {
     padding: 0.35rem 0.75rem;
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     background-color: var(--bg-secondary);
     color: var(--text-secondary);
     font-size: 0.8rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      background-color: var(--accent-soft);
+      color: var(--accent-color);
+      border-color: var(--accent-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 2px;
+    }
   }
 
   &__section-title {
