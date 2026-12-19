@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/entities/auth'
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -17,6 +18,13 @@ export const router = createRouter({
       path: '/library',
       name: 'my-library',
       component: () => import('@/pages/my-library').then((m) => m.MyLibraryPage),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/pages/login').then((m) => m.LoginPage),
+      meta: { guestOnly: true },
     },
     {
       path: '/:pathMatch(.*)*',
@@ -24,4 +32,18 @@ export const router = createRouter({
       component: () => import('@/pages/not-found').then((m) => m.NotFoundPage),
     },
   ],
+})
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return { name: 'catalog' }
+  }
+
+  return true
 })

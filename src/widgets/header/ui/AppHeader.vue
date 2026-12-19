@@ -1,9 +1,43 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
+import { useAuthStore } from '@/entities/auth'
 import { useLibraryStore } from '@/entities/library'
 import { ThemeToggle } from '@/features/theme-toggle'
+import { AppButton } from '@/shared/ui'
 
+const router = useRouter()
+const confirm = useConfirm()
+const toast = useToast()
+const authStore = useAuthStore()
 const libraryStore = useLibraryStore()
+
+function confirmLogout() {
+  confirm.require({
+    message: 'Ви впевнені, що хочете вийти з акаунту?',
+    header: 'Підтвердження виходу',
+    icon: 'pi pi-exclamation-triangle',
+    rejectLabel: 'Скасувати',
+    acceptLabel: 'Вийти',
+    rejectProps: {
+      severity: 'secondary',
+      outlined: true,
+    },
+    acceptProps: {
+      severity: 'danger',
+    },
+    accept: () => {
+      authStore.logout()
+      toast.add({
+        severity: 'error',
+        summary: 'Ви вийшли з акаунту',
+        life: 2500,
+      })
+      router.push({ name: 'catalog' })
+    },
+  })
+}
 </script>
 
 <template>
@@ -37,7 +71,7 @@ const libraryStore = useLibraryStore()
             <i class="pi pi-bookmark" aria-hidden="true" />
             <span>Моя бібліотека</span>
             <span
-              v-if="libraryStore.totalBooks > 0"
+              v-if="authStore.isAuthenticated && libraryStore.totalBooks > 0"
               class="app-header__badge"
             >
               {{ libraryStore.totalBooks }}
@@ -46,6 +80,30 @@ const libraryStore = useLibraryStore()
         </nav>
 
         <ThemeToggle />
+
+        <div class="app-header__auth">
+          <template v-if="authStore.isAuthenticated">
+            <span class="app-header__user">{{ authStore.user?.name }}</span>
+            <AppButton
+              label="Вийти"
+              icon="pi pi-sign-out"
+              size="small"
+              severity="danger"
+              outlined
+              class="app-header__logout-btn"
+              @click="confirmLogout"
+            />
+          </template>
+
+          <AppButton
+            v-else
+            label="Увійти"
+            icon="pi pi-sign-in"
+            size="small"
+            class="app-header__login-btn"
+            @click="router.push({ name: 'login' })"
+          />
+        </div>
       </div>
     </div>
   </header>
@@ -85,13 +143,13 @@ const libraryStore = useLibraryStore()
     border-radius: 6px;
   }
 
-    &__title {
-        font-family: 'Courgette', cursive;
-        font-weight: 400;
-        font-size: 1.55rem;
-        letter-spacing: 0.02em;
-        color: var(--accent-color);
-    }
+  &__title {
+    font-family: 'Courgette', cursive;
+    font-weight: 400;
+    font-size: 1.55rem;
+    letter-spacing: 0.02em;
+    color: var(--accent-color);
+  }
 
   &__right {
     display: flex;
@@ -142,6 +200,32 @@ const libraryStore = useLibraryStore()
     background-color: var(--accent-color);
     color: #ffffff;
   }
+
+  &__auth {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  &__user {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  &__login-btn {
+    --p-button-primary-background: var(--accent-color);
+    --p-button-primary-border-color: var(--accent-color);
+    --p-button-primary-hover-background: var(--accent-color);
+    --p-button-primary-hover-border-color: var(--accent-color);
+    --p-button-primary-active-background: var(--accent-color);
+    --p-button-primary-active-border-color: var(--accent-color);
+    --p-button-primary-color: var(--bg-card);
+    --p-button-primary-hover-color: var(--bg-card);
+    --p-button-primary-active-color: var(--bg-card);
+    --p-button-focus-ring-color: var(--accent-color);
+  }
 }
 
 @media (max-width: 640px) {
@@ -153,6 +237,7 @@ const libraryStore = useLibraryStore()
 
     &__right {
       width: 100%;
+      flex-wrap: wrap;
       justify-content: space-between;
       border-top: 1px solid var(--border-color);
       padding-top: 0.5rem;
