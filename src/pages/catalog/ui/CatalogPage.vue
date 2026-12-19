@@ -25,15 +25,20 @@ function readQuery(key: string): string {
 }
 
 const searchQuery = ref(readQuery('q'))
-const subject = computed(() => readQuery('subject').trim())
+const subject = computed<string>({
+  get: () => readQuery('subject').trim(),
+  set: (value) => {
+    updateFilters(searchQuery.value, sortBy.value, value.trim())
+  },
+})
 
 const sortBy = computed<BookSortOption>({
   get: () => {
     const sort = readQuery('sort')
 
     return sort === 'new' || sort === 'old' || sort === 'rating'
-      ? sort
-      : ''
+        ? sort
+        : ''
   },
   set: (sort) => {
     updateFilters(searchQuery.value, sort, subject.value)
@@ -56,10 +61,10 @@ const errorMessage = ref<string | null>(null)
 let requestId = 0
 
 function updateFilters(
-  search: string,
-  sort: BookSortOption,
-  selectedSubject: string,
-  page = 1,
+    search: string,
+    sort: BookSortOption,
+    selectedSubject: string,
+    page = 1,
 ) {
   const query: Record<string, string> = {}
 
@@ -88,8 +93,8 @@ function buildSearchQuery(): string {
   if (!subject.value) return query
 
   const escapedSubject = subject.value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
+      .replace(/\\/g, '\\\\')
+      .replace(/"/g, '\\"')
 
   const subjectQuery = `subject:"${escapedSubject}"`
 
@@ -123,7 +128,7 @@ async function fetchBooks() {
     if (currentRequest !== requestId) return
 
     errorMessage.value =
-      err instanceof Error ? err.message : 'Не вдалося завантажити каталог книг.'
+        err instanceof Error ? err.message : 'Не вдалося завантажити каталог книг.'
   } finally {
     if (currentRequest === requestId) {
       isLoading.value = false
@@ -145,26 +150,26 @@ watch(debouncedQuery, (value) => {
 })
 
 watch(
-  () => (route.name === 'catalog' ? route.fullPath : null),
-  (path) => {
-    if (!path) {
-      requestId++
-      isLoading.value = false
-      return
-    }
+    () => (route.name === 'catalog' ? route.fullPath : null),
+    (path) => {
+      if (!path) {
+        requestId++
+        isLoading.value = false
+        return
+      }
 
-    searchQuery.value = readQuery('q')
-    fetchBooks()
-  },
-  { immediate: true },
+      searchQuery.value = readQuery('q')
+      fetchBooks()
+    },
+    { immediate: true },
 )
 
 function handlePageChange(event: PageState) {
   updateFilters(
-    searchQuery.value,
-    sortBy.value,
-    subject.value,
-    event.page + 1,
+      searchQuery.value,
+      sortBy.value,
+      subject.value,
+      event.page + 1,
   )
 
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -173,10 +178,6 @@ function handlePageChange(event: PageState) {
 function handleResetFilters() {
   searchQuery.value = ''
   updateFilters('', '', '')
-}
-
-function handleClearSubject() {
-  updateFilters(searchQuery.value, sortBy.value, '')
 }
 
 function openBookDetails(bookId: string) {
@@ -202,10 +203,9 @@ function openBookDetails(bookId: string) {
     <BookSearchBar
         v-model:query="searchQuery"
         v-model:sort="sortBy"
-        :subject="subject"
+        v-model:subject="subject"
         :disabled="isLoading"
         @reset="handleResetFilters"
-        @clear-subject="handleClearSubject"
     />
 
     <AppStateBox
