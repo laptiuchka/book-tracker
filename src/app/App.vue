@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from 'primevue/confirmdialog'
 import ScrollTop from 'primevue/scrolltop'
 import Toast from 'primevue/toast'
 import { AppHeader } from '@/widgets/header'
@@ -17,6 +18,7 @@ import { AppHeader } from '@/widgets/header'
         </Transition>
       </router-view>
     </main>
+    <ConfirmDialog />
     <ScrollTop :threshold="300" />
     <Toast />
   </div>

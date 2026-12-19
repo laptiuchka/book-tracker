@@ -1,7 +1,9 @@
-
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useToast } from 'primevue/usetoast'
 import Select from 'primevue/select'
+import { useAuthStore } from '@/entities/auth'
 import type { Book } from '@/entities/book'
 import {
   useLibraryStore,
@@ -14,6 +16,10 @@ const props = defineProps<{
   book: Book
 }>()
 
+const route = useRoute()
+const router = useRouter()
+const toast = useToast()
+const authStore = useAuthStore()
 const libraryStore = useLibraryStore()
 
 const statusOptions = [
@@ -22,16 +28,31 @@ const statusOptions = [
   { label: readingStatusLabels.completed, value: 'completed' },
 ]
 
+function requireAuth(): boolean {
+  if (authStore.isAuthenticated) return true
+
+  toast.add({
+    severity: 'warn',
+    summary: 'Потрібен вхід',
+    detail: 'Увійдіть, щоб додавати книги в обране та змінювати статус читання.',
+    life: 3000,
+  })
+  router.push({ name: 'login', query: { redirect: route.fullPath } })
+  return false
+}
+
 const selectedStatus = computed<ReadingStatus | null>({
-  get: () => libraryStore.getStatus(props.book.id) ?? null,
+  get: () => (authStore.isAuthenticated ? libraryStore.getStatus(props.book.id) ?? null : null),
   set: (status) => {
-    if (status) {
-      libraryStore.setStatus(props.book, status)
-    }
+    if (!status) return
+    if (!requireAuth()) return
+
+    libraryStore.setStatus(props.book, status)
   },
 })
 
 function removeFromLibrary() {
+  if (!requireAuth()) return
   libraryStore.removeBook(props.book.id)
 }
 </script>
