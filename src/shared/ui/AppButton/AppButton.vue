@@ -40,10 +40,27 @@ defineEmits<{
 .app-button {
   border-radius: 8px;
   font-weight: 600;
-  transition: transform 0.15s ease, opacity 0.2s ease;
+  transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 
   &:active:not(:disabled) {
     transform: scale(0.98);
+  }
+
+  &.p-button-outlined:not(.p-button-danger):not(.p-button-secondary):not(.p-button-success):not(.p-button-warn):not(.p-button-info) {
+    color: var(--accent-color);
+    border-color: var(--accent-color);
+    background-color: transparent;
+
+    &:hover:not(:disabled) {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-color);
+      color: var(--accent-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 2px;
+    }
   }
 }
 </style>
