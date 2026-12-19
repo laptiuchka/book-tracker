@@ -1,9 +1,13 @@
-
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
+import Rating from 'primevue/rating'
+import Textarea from 'primevue/textarea'
 import { bookRepository, type BookDetails } from '@/entities/book'
 import { authorRepository, type Author } from '@/entities/author'
+import { useLibraryStore } from '@/entities/library'
 import { ReadingStatus } from '@/features/reading-status'
 import { BookNotes } from '@/features/manage-book-notes'
 import { AppButton, AppCard, AppStateBox } from '@/shared/ui'
@@ -11,6 +15,9 @@ import BookCover from './BookCover.vue'
 
 const route = useRoute()
 const router = useRouter()
+const confirm = useConfirm()
+const toast = useToast()
+const libraryStore = useLibraryStore()
 
 const book = ref<BookDetails | null>(null)
 const authors = ref<Author[]>([])
@@ -18,7 +25,96 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const authorsError = ref(false)
 
+const reviewRating = ref<number | undefined>(undefined)
+const reviewText = ref('')
+const isEditingReview = ref(false)
+
 let requestId = 0
+
+const libraryBook = computed(() =>
+  book.value ? libraryStore.getBook(book.value.id) : undefined,
+)
+
+const isCompleted = computed(() => libraryBook.value?.status === 'completed')
+
+const hasSavedReview = computed(() =>
+  Boolean(libraryBook.value?.userRating || libraryBook.value?.userReview),
+)
+
+function syncReviewFromStore() {
+  reviewRating.value = libraryBook.value?.userRating
+  reviewText.value = libraryBook.value?.userReview ?? ''
+  isEditingReview.value = !hasSavedReview.value
+}
+
+function startEditingReview() {
+  reviewRating.value = libraryBook.value?.userRating
+  reviewText.value = libraryBook.value?.userReview ?? ''
+  isEditingReview.value = true
+}
+
+function cancelEditingReview() {
+  reviewRating.value = libraryBook.value?.userRating
+  reviewText.value = libraryBook.value?.userReview ?? ''
+  isEditingReview.value = false
+}
+
+function saveReview() {
+  if (!book.value) return
+
+  libraryStore.setReview(book.value.id, {
+    userRating: reviewRating.value,
+    userReview: reviewText.value,
+  })
+  isEditingReview.value = false
+
+  toast.add({
+    severity: 'success',
+    summary: 'Відгук збережено',
+    life: 2500,
+  })
+}
+
+function removeReview() {
+  if (!book.value) return
+
+  reviewRating.value = undefined
+  reviewText.value = ''
+  libraryStore.setReview(book.value.id, {
+    userRating: undefined,
+    userReview: undefined,
+  })
+  isEditingReview.value = true
+
+  toast.add({
+    severity: 'warn',
+    summary: 'Відгук видалено',
+    life: 2500,
+  })
+}
+
+function confirmRemoveReview() {
+  confirm.require({
+    message: 'Ви впевнені, що хочете видалити свій відгук і оцінку?',
+    header: 'Видалення відгуку',
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: {
+      label: 'Скасувати',
+      severity: 'secondary',
+      outlined: true,
+    },
+    acceptProps: {
+      label: 'Видалити',
+      severity: 'danger',
+    },
+    accept: removeReview,
+  })
+}
+
+function clearDraftReview() {
+  reviewRating.value = undefined
+  reviewText.value = ''
+}
 
 async function loadBook() {
   const currentRequest = ++requestId
@@ -38,35 +134,37 @@ async function loadBook() {
     const details = await bookRepository.getById(id)
 
     const results = await Promise.allSettled(
-        details.authorIds.map((authorId) =>
-            authorRepository.getById(authorId),
-        ),
+      details.authorIds.map((authorId) =>
+        authorRepository.getById(authorId),
+      ),
     )
 
     if (currentRequest !== requestId) return
 
     authors.value = results
-        .filter(
-            (result): result is PromiseFulfilledResult<Author> =>
-                result.status === 'fulfilled',
-        )
-        .map((result) => result.value)
+      .filter(
+        (result): result is PromiseFulfilledResult<Author> =>
+          result.status === 'fulfilled',
+      )
+      .map((result) => result.value)
 
     authorsError.value = results.some(
-        (result) => result.status === 'rejected',
+      (result) => result.status === 'rejected',
     )
 
     book.value = {
       ...details,
       authors: authors.value.map((author) => author.name),
     }
+
+    syncReviewFromStore()
   } catch (err) {
     if (currentRequest !== requestId) return
 
     error.value =
-        err instanceof Error
-            ? err.message
-            : 'Не вдалося завантажити інформацію про книгу.'
+      err instanceof Error
+        ? err.message
+        : 'Не вдалося завантажити інформацію про книгу.'
   } finally {
     if (currentRequest === requestId) {
       loading.value = false
@@ -87,6 +185,10 @@ function goToCatalog() {
 }
 
 watch(() => route.params.id, loadBook, { immediate: true })
+watch(
+  () => [libraryBook.value?.userRating, libraryBook.value?.userReview],
+  syncReviewFromStore,
+)
 </script>
 
 <template>
@@ -178,6 +280,110 @@ watch(() => route.params.id, loadBook, { immediate: true })
             </section>
           </div>
         </div>
+
+        <section
+          v-if="isCompleted"
+          class="book-details-page__review"
+        >
+          <div class="book-details-page__review-header">
+            <h2 class="book-details-page__section-title">
+              Мій відгук
+            </h2>
+            <span class="book-details-page__review-hint">необов'язково</span>
+          </div>
+
+          <div
+            v-if="hasSavedReview && !isEditingReview"
+            class="book-details-page__review-view"
+          >
+            <div
+              v-if="libraryBook?.userRating"
+              class="book-details-page__review-field"
+            >
+              <span class="book-details-page__review-label">Оцінка</span>
+              <Rating
+                :model-value="libraryBook.userRating"
+                :stars="5"
+                readonly
+              />
+            </div>
+
+            <p
+              v-if="libraryBook?.userReview"
+              class="book-details-page__review-text"
+            >
+              {{ libraryBook.userReview }}
+            </p>
+
+            <div class="book-details-page__review-actions">
+              <AppButton
+                label="Редагувати відгук"
+                icon="pi pi-pencil"
+                size="small"
+                outlined
+                @click="startEditingReview"
+              />
+              <AppButton
+                label="Видалити"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                text
+                @click="confirmRemoveReview"
+              />
+            </div>
+          </div>
+
+          <div v-else class="book-details-page__review-form">
+            <div class="book-details-page__review-field">
+              <span class="book-details-page__review-label">Оцінка</span>
+              <Rating v-model="reviewRating" :stars="5" />
+            </div>
+
+            <div class="book-details-page__review-field">
+              <label
+                for="book-user-review"
+                class="book-details-page__review-label"
+              >
+                Враження про книгу
+              </label>
+              <Textarea
+                id="book-user-review"
+                v-model="reviewText"
+                rows="3"
+                auto-resize
+                placeholder="Поділіться враженнями від прочитаної книги..."
+                class="book-details-page__review-textarea"
+              />
+            </div>
+
+            <div class="book-details-page__review-actions">
+              <AppButton
+                label="Зберегти відгук"
+                icon="pi pi-check"
+                size="small"
+                @click="saveReview"
+              />
+              <AppButton
+                v-if="hasSavedReview"
+                label="Скасувати"
+                size="small"
+                severity="secondary"
+                text
+                @click="cancelEditingReview"
+              />
+              <AppButton
+                v-else-if="reviewRating || reviewText"
+                label="Очистити"
+                icon="pi pi-times"
+                size="small"
+                severity="secondary"
+                outlined
+                @click="clearDraftReview"
+              />
+            </div>
+          </div>
+        </section>
 
         <section class="book-details-page__notes">
           <BookNotes :book-id="book.id" />
@@ -356,6 +562,63 @@ watch(() => route.params.id, loadBook, { immediate: true })
     white-space: pre-line;
     overflow-wrap: anywhere;
     color: var(--text-secondary);
+  }
+
+  &__review {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  &__review-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+  }
+
+  &__review-hint {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  &__review-view,
+  &__review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  &__review-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  &__review-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  &__review-text {
+    margin: 0;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+  }
+
+  &__review-textarea {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  &__review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   &__notes {

@@ -9,6 +9,14 @@
   --border-color: #e5d8c8;
   --accent-color: #8b5e3c;
   --accent-soft: rgba(139, 94, 60, 0.12);
+
+  --p-primary-color: #8b5e3c;
+  --p-primary-hover-color: #704a2e;
+  --p-primary-active-color: #5c3c24;
+  --p-primary-contrast-color: #ffffff;
+  --p-button-outlined-primary-color: #8b5e3c;
+  --p-button-outlined-primary-border-color: #c7b29e;
+  --p-button-outlined-primary-hover-background: rgba(139, 94, 60, 0.08);
 }
 
 :root[data-theme='dark'],
@@ -31,7 +39,9 @@
   --p-form-field-border-color: #4a3930;
   --p-form-field-color: #f5ede4;
   --p-primary-color: #d4a373;
+  --p-primary-hover-color: #e0b589;
   --p-primary-contrast-color: #18120f;
+  --p-button-outlined-primary-color: #d4a373;
 
   --p-dialog-background: #261d18;
   --p-dialog-color: #f5ede4;
@@ -57,4 +67,10 @@ body {
   background-color: var(--bg-page);
   color: var(--text-primary);
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+#p-license-host {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
