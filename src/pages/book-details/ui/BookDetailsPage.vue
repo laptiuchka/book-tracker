@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { bookRepository, type BookDetails } from '@/entities/book'
 import { authorRepository, type Author } from '@/entities/author'
 import { ReadingStatus } from '@/features/reading-status'
+import { BookNotes } from '@/features/manage-book-notes'
 import { AppButton, AppCard, AppStateBox } from '@/shared/ui'
 import BookCover from './BookCover.vue'
 
@@ -158,6 +159,9 @@ watch(() => route.params.id, loadBook, { immediate: true })
           </div>
         </div>
 
+        <section class="book-details-page__notes">
+          <BookNotes :book-id="book.id" />
+        </section>
         <section class="book-details-page__author-info">
           <h2 class="book-details-page__section-title">
             {{ book.authorIds.length > 1 ? 'Про авторів' : 'Про автора' }}
@@ -283,6 +287,12 @@ watch(() => route.params.id, loadBook, { immediate: true })
     white-space: pre-line;
     overflow-wrap: anywhere;
     color: var(--text-secondary);
+  }
+
+  &__notes {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-color);
   }
 
   &__author-info {
