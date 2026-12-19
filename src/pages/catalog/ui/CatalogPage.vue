@@ -8,6 +8,10 @@ import { BookSearchBar, type BookSortOption } from '@/features/search-books'
 import { useDebounce } from '@/shared/lib'
 import { AppButton, AppStateBox } from '@/shared/ui'
 
+defineOptions({
+  name: 'CatalogPage',
+})
+
 const PAGE_LIMIT = 12
 
 const route = useRoute()
@@ -229,4 +233,46 @@ onMounted(() => {
   opacity: 0;
   transform: translateY(10px);
 }
+
+@media (max-width: 640px) {
+  .catalog-page {
+    gap: 1rem;
+
+    &__header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    &__title {
+      font-size: 1.5rem;
+    }
+
+    &__subtitle {
+      font-size: 0.875rem;
+    }
+
+    &__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    &__pagination {
+      max-width: 100%;
+    }
+
+    &__pagination :deep(.p-paginator) {
+      flex-wrap: wrap;
+      padding: 0.5rem 0;
+      gap: 0.25rem;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .catalog-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 </style>

@@ -85,4 +85,29 @@ const sortOptions: Array<{ label: string; value: BookSortOption }> = [
     border-radius: 8px;
   }
 }
+
+@media (max-width: 640px) {
+  .book-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem;
+
+    &__input {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+    }
+
+    &__controls {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    &__select {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+}
+
 </style>
