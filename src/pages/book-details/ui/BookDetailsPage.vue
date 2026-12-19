@@ -31,6 +31,12 @@ const isEditingReview = ref(false)
 
 let requestId = 0
 
+const isFromLibrary = computed(() => route.query.from === 'library')
+
+const backLabel = computed(() =>
+  isFromLibrary.value ? 'Назад до бібліотеки' : 'Назад до каталогу',
+)
+
 const libraryBook = computed(() =>
   book.value ? libraryStore.getBook(book.value.id) : undefined,
 )
@@ -180,7 +186,12 @@ function handleAuthorPhotoError(event: Event) {
   }
 }
 
-function goToCatalog() {
+function goBack() {
+  if (isFromLibrary.value) {
+    router.push({ name: 'my-library' })
+    return
+  }
+
   router.push({ name: 'catalog' })
 }
 
@@ -195,10 +206,10 @@ watch(
   <section class="book-details-page">
     <header class="book-details-page__header">
       <AppButton
-        label="Назад до каталогу"
+        :label="backLabel"
         icon="pi pi-arrow-left"
         outlined
-        @click="goToCatalog"
+        @click="goBack"
       />
     </header>
 
