@@ -74,3 +74,8 @@ body {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+.p-confirmdialog {
+  width: min(90vw, 400px);
+  margin: 0 1rem;
+}
