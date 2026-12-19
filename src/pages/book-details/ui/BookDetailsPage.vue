@@ -157,13 +157,14 @@ watch(() => route.params.id, loadBook, { immediate: true })
               v-if="book.subjects.length"
               class="book-details-page__subjects"
             >
-              <span
+              <RouterLink
                 v-for="subject in book.subjects"
                 :key="subject"
+                :to="{ name: 'catalog', query: { subject } }"
                 class="book-details-page__subject"
               >
                 {{ subject }}
-              </span>
+              </RouterLink>
             </div>
 
             <section class="book-details-page__section">
@@ -321,10 +322,26 @@ watch(() => route.params.id, loadBook, { immediate: true })
 
   &__subject {
     padding: 0.35rem 0.75rem;
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     background-color: var(--bg-secondary);
     color: var(--text-secondary);
     font-size: 0.8rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      background-color: var(--accent-soft);
+      color: var(--accent-color);
+      border-color: var(--accent-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 2px;
+    }
   }
 
   &__section-title {
