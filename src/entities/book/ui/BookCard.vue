@@ -16,11 +16,14 @@ defineEmits<{
     <template #media>
       <div class="book-card__cover-wrapper" @click="$emit('select', book.id)">
         <img
-          :src="book.coverUrl"
-          :alt="book.title"
-          class="book-card__cover"
-          loading="lazy"
+            :src="book.coverUrl"
+            :alt="book.title"
+            class="book-card__cover"
+            loading="lazy"
         >
+        <div v-if="$slots.overlay" class="book-card__overlay">
+          <slot name="overlay" :book="book" />
+        </div>
       </div>
     </template>
 
@@ -61,6 +64,13 @@ defineEmits<{
     align-items: center;
     justify-content: center;
     background-color: var(--bg-secondary);
+  }
+
+  &__overlay {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 1;
   }
 
   &__cover {
