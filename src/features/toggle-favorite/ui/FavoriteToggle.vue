@@ -19,11 +19,11 @@ const libraryStore = useLibraryStore()
 const { confirmRemoval } = useConfirmRemoval()
 
 const isFavorite = computed(
-    () => authStore.isAuthenticated && Boolean(libraryStore.getBook(props.book.id)),
+  () => authStore.isAuthenticated && Boolean(libraryStore.getBook(props.book.id)),
 )
 
 const label = computed(() =>
-    isFavorite.value ? 'Прибрати з бібліотеки' : 'Додати до бібліотеки',
+  isFavorite.value ? 'Прибрати з бібліотеки' : 'Додати до бібліотеки',
 )
 
 function toggleFavorite() {
@@ -63,13 +63,13 @@ function toggleFavorite() {
 
 <template>
   <button
-      type="button"
-      class="favorite-toggle"
-      :class="{ 'favorite-toggle--active': isFavorite }"
-      :aria-pressed="isFavorite"
-      :aria-label="label"
-      :title="label"
-      @click.stop="toggleFavorite"
+    type="button"
+    class="favorite-toggle"
+    :class="{ 'favorite-toggle--active': isFavorite }"
+    :aria-pressed="isFavorite"
+    :aria-label="label"
+    :title="label"
+    @click.stop="toggleFavorite"
   >
     <i :class="isFavorite ? 'pi pi-heart-fill' : 'pi pi-heart'" aria-hidden="true" />
   </button>
@@ -88,11 +88,12 @@ function toggleFavorite() {
   color: var(--text-secondary);
   font-size: 1.05rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  transition: transform 0.15s ease, color 0.2s ease, background-color 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  transition: transform 0.15s ease, color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 
   &:hover {
     color: var(--accent-color);
+    border-color: var(--accent-color);
     transform: scale(1.08);
   }
 
@@ -108,10 +109,11 @@ function toggleFavorite() {
   &--active {
     background-color: var(--accent-color);
     border-color: var(--accent-color);
-    color: var(--accent-contrast);
+    color: var(--p-primary-contrast-color);
 
     &:hover {
-      color: var(--accent-contrast);
+      color: var(--p-primary-contrast-color);
+      opacity: 0.92;
     }
   }
 }
